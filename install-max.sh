@@ -29,6 +29,27 @@ else
 fi
 run 'Обновление индексов MAX' apt-get update
 run 'Проверка доступности пакета' apt-cache policy max
+
+step='Проверка обязательных зависимостей MAX'
+if ! apt-get -s install max; then
+  run 'Диагностика зависимостей' apt-cache policy libxcb-ewmh2 pipewire
+  if grep -Eq '^[[:space:]]*deb[[:space:]].*/frozen/1\.8_x86-64/1\.8\.1/(main-repository|repository-main)/?[[:space:]]' /etc/apt/sources.list /etc/apt/sources.list.d/*.list 2>/dev/null; then
+    if ! grep -Eq '^[[:space:]]*deb[[:space:]].*/frozen/1\.8_x86-64/1\.8\.1/(extended-repository|repository-extended)/?[[:space:]]' /etc/apt/sources.list /etc/apt/sources.list.d/*.list 2>/dev/null; then
+      echo '[ВНИМАНИЕ] Возможно, нужен расширенный репозиторий Astra 1.8.1.'
+      echo 'Подключайте его только с разрешения администратора.'
+      read -r -p 'Подключить официальный расширенный репозиторий? [y/N] ' answer
+      if [[ "$answer" != y && "$answer" != Y ]]; then exit 1; fi
+      target=/etc/apt/sources.list.d/max-astra-extended.list
+      if [[ -e "$target" ]]; then echo 'Файл уже существует; проверьте его вручную.' >&2; exit 1; fi
+      printf '%s\n' 'deb https://dl.astralinux.ru/astra/frozen/1.8_x86-64/1.8.1/extended-repository/ 1.8_x86-64 main contrib non-free non-free-firmware' > "$tmp/astra-extended.list"
+      run 'Подключение расширенного репозитория Astra' install -m 0644 "$tmp/astra-extended.list" "$target"
+      run 'Обновление индексов Astra' apt-get update
+    fi
+  fi
+  run 'Повторная диагностика зависимостей' apt-cache policy libxcb-ewmh2 pipewire
+fi
+run 'Проверка возможности установки MAX' apt-get -s install max
+
 run 'Установка MAX' apt-get install -y max
 run 'Проверка установленного пакета' bash -c 'test "$(dpkg-query -W -f="${Status}" max)" = "install ok installed" && dpkg-query -W max'
 printf '\n[ OK ] MAX установлен. Запустите его из меню приложений от обычного пользователя.\n'
