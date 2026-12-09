@@ -51,5 +51,11 @@ fi
 run 'Проверка возможности установки MAX' apt-get -s install max
 
 run 'Установка MAX' apt-get install -y max
-run 'Проверка установленного пакета' bash -c 'test "$(dpkg-query -W -f="${Status}" max)" = "install ok installed" && dpkg-query -W max'
+step='Проверка установленного пакета'
+status=$(dpkg-query -W -f='${Status}' max)
+if [[ "$status" != 'install ok installed' ]]; then
+  printf '[ОШИБКА] Статус MAX: %s\n' "$status" >&2
+  exit 1
+fi
+run 'Проверка установленного пакета' dpkg-query -W max
 printf '\n[ OK ] MAX установлен. Запустите его из меню приложений от обычного пользователя.\n'
